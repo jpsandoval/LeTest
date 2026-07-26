@@ -10,8 +10,10 @@ Class {
 LeMinimize >> minimize: testClass target: targetClass [
 
 	| refactor toDelete toMaintain suite coveredNodes analysis mutationResult runner copyTestClass newName testsThatKillMutants |
-	newName := 'Minimized' , targetClass name,'Test'.
-	refactor := ReDuplicateClassRefactoring copyClass: testClass withName: newName. "refactor execute."
+	newName := 'Minimized' , targetClass name , 'Test'.
+	refactor := ReDuplicateClassRefactoring copyClass: testClass withName: newName.
+	refactor execute.
+
 	copyTestClass := Smalltalk classNamed: newName.
 	runner := LeRunner new.
 	suite := copyTestClass buildSuite.
@@ -35,8 +37,11 @@ LeMinimize >> minimize: testClass target: targetClass [
 	analysis run.
 	mutationResult := analysis generalResult. "--- paso 3: rescatar tests que matan mutantes aunque no aporten coverage ---"
 	testsThatKillMutants := Set new.
-	mutationResult killedMutants , mutationResult terminatedMutants do: [ :mutant |
+	mutationResult killedMutants do: [ :mutant |
 		mutant result failures , mutant result errors do: [ :testResult | testsThatKillMutants add: testResult selector ] ]. "mover de toDelete a toMaintain si mata algun mutante"
+	mutationResult terminatedMutants do:[:mutant|
+		 testsThatKillMutants add: mutant mutant originalMethod selector.
+		].
 	toDelete copy do: [ :test |
 			(testsThatKillMutants includes: test selector) ifTrue: [
 					toDelete remove: test.

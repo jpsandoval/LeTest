@@ -27,10 +27,10 @@ LeTestCommand class >> letest [
 LeTestCommand >> bothCoverageFor: aClassName from: aStFilePath [
 
 	| generatedTest targetClass result manualTest |
-		self loadTestClass: aStFilePath.
+	self loadTestClass: aStFilePath.
 
 	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'.
-	generatedTest := self cleanTestSuite: generatedTest.
+	"generatedTest := self cleanTestSuite: generatedTest."
 	manualTest := Smalltalk classNamed: aClassName , 'Test'.
 	targetClass := Smalltalk classNamed: aClassName.
 
@@ -41,13 +41,34 @@ LeTestCommand >> bothCoverageFor: aClassName from: aStFilePath [
 	result printJSONOn: self context stdout
 ]
 
+{ #category : 'coverage' }
+LeTestCommand >> bothCoverageFor: aClassName from: aStFilePath to: outFilePath [
+
+	| generatedTest targetClass result manualTest outFile|
+	self loadTestClass: aStFilePath.
+
+	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'. "generatedTest := self cleanTestSuite: generatedTest."
+	manualTest := Smalltalk classNamed: aClassName , 'Test'.
+	targetClass := Smalltalk classNamed: aClassName.
+
+	result := LeRunner new coverageFor: targetClass using: {
+			          manualTest.
+			          generatedTest }.
+
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+		result printJSONOn: stream.
+	]
+]
+
 { #category : 'mutation' }
 LeTestCommand >> bothMutationFor: aClassName from: aStFilePath [
 
 	| generatedTest targetClass result manualTest |
-		self loadTestClass: aStFilePath.
+	self loadTestClass: aStFilePath.
 	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'.
-	generatedTest := self cleanTestSuite: generatedTest.
+	"generatedTest := self cleanTestSuite: generatedTest."
 	manualTest := Smalltalk classNamed: aClassName , 'Test'.
 	targetClass := Smalltalk classNamed: aClassName.
 
@@ -59,6 +80,29 @@ LeTestCommand >> bothMutationFor: aClassName from: aStFilePath [
 		          with: self context stdout.
 
 	result printJSONOn: self context stdout
+]
+
+{ #category : 'mutation' }
+LeTestCommand >> bothMutationFor: aClassName from: aStFilePath to: outFilePath [
+
+	| generatedTest targetClass result manualTest outFile|
+	self loadTestClass: aStFilePath.
+	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'. "generatedTest := self cleanTestSuite: generatedTest."
+	manualTest := Smalltalk classNamed: aClassName , 'Test'.
+	targetClass := Smalltalk classNamed: aClassName.
+	
+	
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+	result := LeRunner new
+		          mutationFor: targetClass
+		          using: {
+				          manualTest.
+				          generatedTest }
+		          with: stream.
+
+	result printJSONOn: stream].
 ]
 
 { #category : 'execution' }
@@ -78,36 +122,37 @@ LeTestCommand >> execute [
 	| args |
 	self prepareImageAndExit.
 	args := self context arguments. "prompt"
-	args second = 'gp' ifTrue: [ self generatePromptForClass: args third ]. "minimize"
-	args second = 'mg' ifTrue: [ self minimizeGeneratedTestSuite: args third from: args fourth ].
+	args second = 'gp' ifTrue: [ self generatePromptForClass: args third ]. "clean"
+	args second = 'cg' ifTrue: [ self generatedCleanFor: args third from: args fourth to: args fifth ]. "minimize"
+	args second = 'mg' ifTrue: [ self minimizeGeneratedTestSuite: args third from: args fourth to: args fifth ].
 	args second = 'ml' ifTrue: [ self minimizeLocalTestSuite: args third ]. "check"
-	args second = 'gcheck' ifTrue: [ self generatedCheckFor: args third from: args fourth ].
-	args second = 'mcheck' ifTrue: [ self minimizedCheckFor: args third from: args fourth ].
-	args second = 'lcheck' ifTrue: [ self localCheckFor: args third from: args fourth ]. "run"
-	args second = 'lr' ifTrue: [ self localRunFor: args third ].
-	args second = 'gr' ifTrue: [ self gemeratedRunFor: args third from: args fourth ].
-	args second = 'mr' ifTrue: [ self gemeratedRunFor: args third from: args fourth ].
+	args second = 'gcheck' ifTrue: [ self generatedCheckFor: args third from: args fourth to: args fifth ].
+	args second = 'mcheck' ifTrue: [ self minimizedCheckFor: args third from: args fourth to: args fifth ].
+	args second = 'lcheck' ifTrue: [ self localCheckFor: args third ]. "run"
+	args second = 'lr' ifTrue: [ self localRunFor: args third to: args fourth ].
+	args second = 'gr' ifTrue: [ self gemeratedRunFor: args third from: args fourth to: args fifth ].
+	args second = 'mr' ifTrue: [ self minimizedRunFor: args third from: args fourth to: args fifth ].
 
-	args second = 'lc' ifTrue: [ self localCoverageFor: args third ].
-	args second = 'gc' ifTrue: [ self generatedCoverageFor: args third from: args fourth ].
-	args second = 'mc' ifTrue: [ self minimizedCoverageFor: args third from: args fourth ].
+	args second = 'lc' ifTrue: [ self localCoverageFor: args third to: args fourth ].
+	args second = 'gc' ifTrue: [ self generatedCoverageFor: args third from: args fourth to: args fifth ].
+	args second = 'mc' ifTrue: [ self minimizedCoverageFor: args third from: args fourth to: args fifth ].
 
 
-	args second = 'lm' ifTrue: [ self localMutationFor: args third ].
-	args second = 'gm' ifTrue: [ self generatedMutationFor: args third from: args fourth ].
-	args second = 'mm' ifTrue: [ self minimizedMutationFor: args third from: args fourth ].
+	args second = 'lm' ifTrue: [ self localMutationFor: args third to: args fourth ].
+	args second = 'gm' ifTrue: [ self generatedMutationFor: args third from: args fourth to: args fifth].
+	args second = 'mm' ifTrue: [ self minimizedMutationFor: args third from: args fourth to: args fifth ].
 
-	args second = 'bm' ifTrue: [ self bothMutationFor: args third from: args fourth ].
-	args second = 'bc' ifTrue: [ self bothCoverageFor: args third from: args fourth ]
+	args second = 'bm' ifTrue: [ self bothMutationFor: args third from: args fourth to: args fifth].
+	args second = 'bc' ifTrue: [ self bothCoverageFor: args third from: args fourth to: args fifth]
 ]
 
 { #category : 'running' }
 LeTestCommand >> gemeratedRunFor: aClassName from: aStFilePath [
 
 	| generatedTest targetClass result |
-		self loadTestClass: aStFilePath.
+	self loadTestClass: aStFilePath.
 	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'.
-	generatedTest := self cleanTestSuite: generatedTest.
+	"generatedTest := self cleanTestSuite: generatedTest."
 	targetClass := Smalltalk classNamed: aClassName.
 
 	result := generatedTest buildSuite run.
@@ -115,6 +160,26 @@ LeTestCommand >> gemeratedRunFor: aClassName from: aStFilePath [
 	self context stdout cr.
 	result errors printOn: self context stdout.
 	self context stdout cr
+]
+
+{ #category : 'running' }
+LeTestCommand >> gemeratedRunFor: aClassName from: aStFilePath to: outFilePath [
+
+	| outFile generatedTest targetClass result |
+	self loadTestClass: aStFilePath.
+	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'. "generatedTest := self cleanTestSuite: generatedTest."
+	targetClass := Smalltalk classNamed: aClassName.
+
+	result := generatedTest buildSuite run.
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+	
+		result printOn: stream.
+		stream cr.
+		result errors printOn: stream.
+		stream cr.
+	].
 ]
 
 { #category : 'prompt' }
@@ -157,18 +222,97 @@ LeTestCommand >> generatedCheckFor: aClassName from: aStFilePath [
 				cr ]
 ]
 
+{ #category : 'checking' }
+LeTestCommand >> generatedCheckFor: aClassName from: aStFilePath to: outFilePath [
+
+	|outFile aTestClass result suite |
+	
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+	[ aStFilePath asFileReference fileIn ]
+		on: Error
+		do: [ :e |
+				stream
+					nextPutAll: 'Compiled Error: ';
+					nextPutAll: e printString;
+					cr.
+				e resume ].
+	aTestClass := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'.
+
+
+	suite := aTestClass suite.
+	result := suite run.
+
+	result failures do: [ :failure |
+			stream
+				nextPutAll: 'Failed: ';
+				nextPutAll: failure selector;
+				cr ].
+	result errors do: [ :failure |
+			stream
+				nextPutAll: 'Error: ';
+				nextPutAll: failure selector;
+				cr ].
+	].
+]
+
+{ #category : 'cleaning' }
+LeTestCommand >> generatedCleanFor: aClassName from: aStFilePath [
+
+	| generatedTest fileouter |
+	self loadTestClass: aStFilePath.
+	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'.
+	generatedTest := self cleanTestSuite: generatedTest.
+
+	fileouter := Fileouter new.
+	fileouter addFullClass: generatedTest.
+	fileouter fileoutOnStream: self context stdout
+]
+
+{ #category : 'cleaning' }
+LeTestCommand >> generatedCleanFor: aClassName from: aStFilePath to: outFilePath [
+	| generatedTest fileouter outFile |
+	self loadTestClass: aStFilePath.
+	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'.
+	generatedTest := self cleanTestSuite: generatedTest.
+	
+	outFile := outFilePath asFileReference.
+	
+	outFile writeStreamDo: [ :stream |
+		fileouter := Fileouter new.
+		fileouter addFullClass: generatedTest.
+		fileouter fileoutOnStream: stream.].
+]
+
 { #category : 'coverage' }
 LeTestCommand >> generatedCoverageFor: aClassName from: aStFilePath [
 
 	| generatedTest targetClass result |
 	self loadTestClass: aStFilePath.
 	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'.
-	generatedTest := self cleanTestSuite: generatedTest.
+	"generatedTest := self cleanTestSuite: generatedTest."
 	targetClass := Smalltalk classNamed: aClassName.
 
 	result := LeRunner new coverageFor: targetClass using: { generatedTest }.
 
 	result printJSONOn: self context stdout
+]
+
+{ #category : 'coverage' }
+LeTestCommand >> generatedCoverageFor: aClassName from: aStFilePath to: outFilePath [
+
+	| generatedTest targetClass result outFile|
+	self loadTestClass: aStFilePath.
+	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'. "generatedTest := self cleanTestSuite: generatedTest."
+	targetClass := Smalltalk classNamed: aClassName.
+
+	result := LeRunner new coverageFor: targetClass using: { generatedTest }.
+	
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+	result printJSONOn: stream].
 ]
 
 { #category : 'mutation' }
@@ -178,12 +322,30 @@ LeTestCommand >> generatedMutationFor: aClassName from: aStFilePath [
 	self loadTestClass: aStFilePath.
 
 	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'.
-	generatedTest := self cleanTestSuite: generatedTest.
+	"generatedTest := self cleanTestSuite: generatedTest."
 	targetClass := Smalltalk classNamed: aClassName.
 
 	result := LeRunner new mutationFor: targetClass using: { generatedTest } with: self context stdout.
 
 	result printJSONOn: self context stdout
+]
+
+{ #category : 'mutation' }
+LeTestCommand >> generatedMutationFor: aClassName from: aStFilePath to: outFilePath [
+
+	| generatedTest targetClass result outFile|
+	self loadTestClass: aStFilePath.
+
+	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'. "generatedTest := self cleanTestSuite: generatedTest."
+	targetClass := Smalltalk classNamed: aClassName.
+
+	result := LeRunner new mutationFor: targetClass using: { generatedTest } with: self context stdout.
+
+outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+	result printJSONOn: stream
+].
 ]
 
 { #category : 'execution' }
@@ -195,17 +357,10 @@ LeTestCommand >> loadTestClass: aSTFilePath [
 ]
 
 { #category : 'checking' }
-LeTestCommand >> localCheckFor: aClassName from: aStFilePath [
+LeTestCommand >> localCheckFor: aClassName [ 
 
 	| aTestClass result suite |
-	[ aStFilePath asFileReference fileIn ]
-		on: Error
-		do: [ :e |
-				self context stdout
-					nextPutAll: 'Compiled Error: ';
-					nextPutAll: e printString;
-					cr.
-				e resume ].
+	
 	aTestClass := Smalltalk classNamed: aClassName , 'Test'.
 
 
@@ -236,6 +391,22 @@ LeTestCommand >> localCoverageFor: aClassName [
 	result printJSONOn: self context stdout
 ]
 
+{ #category : 'coverage' }
+LeTestCommand >> localCoverageFor: aClassName to: outFilePath [
+
+	| generatedTest targetClass result outFile |
+	generatedTest := Smalltalk classNamed: aClassName , 'Test'.
+	targetClass := Smalltalk classNamed: aClassName.
+
+	result := LeRunner new coverageFor: targetClass using: { generatedTest }.
+	
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+		result printJSONOn: stream
+		].
+]
+
 { #category : 'mutation' }
 LeTestCommand >> localMutationFor: aClassName [
 
@@ -246,6 +417,21 @@ LeTestCommand >> localMutationFor: aClassName [
 	result := LeRunner new mutationFor: targetClass using: { generatedTest } with: self context stdout.
 
 	result printJSONOn: self context stdout
+]
+
+{ #category : 'mutation' }
+LeTestCommand >> localMutationFor: aClassName to: outFilePath [
+
+	| generatedTest targetClass result outFile|
+	generatedTest := Smalltalk classNamed: aClassName , 'Test'.
+	targetClass := Smalltalk classNamed: aClassName.
+
+	result := LeRunner new mutationFor: targetClass using: { generatedTest } with: self context stdout.
+	
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+			result printJSONOn: stream.].
 ]
 
 { #category : 'running' }
@@ -261,26 +447,70 @@ LeTestCommand >> localRunFor: aClassName [
 	self context stdout cr.	
 ]
 
+{ #category : 'running' }
+LeTestCommand >> localRunFor: aClassName to: outFilePath [
+
+	| result generatedTest outFile |
+	generatedTest := Smalltalk classNamed: aClassName , 'Test'.
+
+	result := generatedTest buildSuite run.
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+		result printOn: stream.
+		stream cr.
+		result errors printOn: stream.
+		stream cr.
+	].
+]
+
 { #category : 'minimize' }
 LeTestCommand >> minimizeGeneratedTestSuite: aClassName from: aStFilePath [
-	| generatedTest targetClass copyTestClass |
+
+	| generatedTest targetClass copyTestClass fileouter |
 	self loadTestClass: aStFilePath.
-	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'.
-	generatedTest := self cleanTestSuite: generatedTest.
+	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'. "generatedTest := self cleanTestSuite: generatedTest."
 	targetClass := Smalltalk classNamed: aClassName.
 	copyTestClass := LeMinimize new minimize: generatedTest target: targetClass.
-	copyTestClass fileOutOn: self context stdout.
+	self context stdout
+		cr;
+		nextPutAll: '---.---';
+		cr.
+
+	fileouter := Fileouter new.
+	fileouter addFullClass: copyTestClass.
+	fileouter fileoutOnStream: self context stdout
+]
+
+{ #category : 'minimize' }
+LeTestCommand >> minimizeGeneratedTestSuite: aClassName from: aStFilePath to: outFilePath [
+
+	| generatedTest targetClass copyTestClass fileouter outFile|
+	self loadTestClass: aStFilePath.
+	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'. "generatedTest := self cleanTestSuite: generatedTest."
+	targetClass := Smalltalk classNamed: aClassName.
+	copyTestClass := LeMinimize new minimize: generatedTest target: targetClass.
+
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+		fileouter := Fileouter new.
+		fileouter addFullClass: copyTestClass.
+		fileouter fileoutOnStream: stream.
+	].
 ]
 
 { #category : 'minimize' }
 LeTestCommand >> minimizeLocalTestSuite: aClassName [
 
-	| generatedTest targetClass copyTestClass |
+	| generatedTest targetClass copyTestClass fileouter |
 	generatedTest := Smalltalk classNamed: aClassName , 'Test'.
-	generatedTest := self cleanTestSuite: generatedTest.
+	"generatedTest := self cleanTestSuite: generatedTest."
 	targetClass := Smalltalk classNamed: aClassName.
 	copyTestClass := LeMinimize new minimize: generatedTest target: targetClass.
-	copyTestClass fileOutOn: self context stdout
+	fileouter := Fileouter new.
+	fileouter addFullClass: copyTestClass.
+	fileouter fileoutOnStream: self context stdout
 ]
 
 { #category : 'checking' }
@@ -313,18 +543,67 @@ LeTestCommand >> minimizedCheckFor: aClassName from: aStFilePath [
 				cr ]
 ]
 
+{ #category : 'checking' }
+LeTestCommand >> minimizedCheckFor: aClassName from: aStFilePath to: outFilePath [
+
+	| aTestClass result suite outFile|
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream | 
+	[ aStFilePath asFileReference fileIn ]
+		on: Error
+		do: [ :e |
+				stream
+					nextPutAll: 'Compiled Error: ';
+					nextPutAll: e printString;
+					cr.
+				e resume ].
+	aTestClass := Smalltalk classNamed: 'Minimized' , aClassName , 'Test'.
+
+
+	suite := aTestClass suite.
+	result := suite run.
+
+	result failures do: [ :failure |
+			stream
+				nextPutAll: 'Failed: ';
+				nextPutAll: failure selector;
+				cr ].
+	result errors do: [ :failure |
+			stream
+				nextPutAll: 'Error: ';
+				nextPutAll: failure selector;
+				cr ].].
+]
+
 { #category : 'coverage' }
 LeTestCommand >> minimizedCoverageFor: aClassName from: aStFilePath [
 
 	| generatedTest targetClass result |
 	self loadTestClass: aStFilePath.
 	generatedTest := Smalltalk classNamed: 'Minimized' , aClassName , 'Test'.
-	generatedTest := self cleanTestSuite: generatedTest.
+	"generatedTest := self cleanTestSuite: generatedTest."
 	targetClass := Smalltalk classNamed: aClassName.
 
 	result := LeRunner new coverageFor: targetClass using: { generatedTest }.
 
 	result printJSONOn: self context stdout
+]
+
+{ #category : 'coverage' }
+LeTestCommand >> minimizedCoverageFor: aClassName from: aStFilePath to: outFilePath [
+
+	|outFile generatedTest targetClass result |
+	self loadTestClass: aStFilePath.
+	generatedTest := Smalltalk classNamed: 'Minimized' , aClassName , 'Test'. "generatedTest := self cleanTestSuite: generatedTest."
+	targetClass := Smalltalk classNamed: aClassName.
+
+	result := LeRunner new coverageFor: targetClass using: { generatedTest }.
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+		result printJSONOn: stream.
+	].
 ]
 
 { #category : 'mutation' }
@@ -334,12 +613,29 @@ LeTestCommand >> minimizedMutationFor: aClassName from: aStFilePath [
 	self loadTestClass: aStFilePath.
 
 	generatedTest := Smalltalk classNamed: 'Minimized' , aClassName , 'Test'.
-	generatedTest := self cleanTestSuite: generatedTest.
+	"generatedTest := self cleanTestSuite: generatedTest."
 	targetClass := Smalltalk classNamed: aClassName.
 
 	result := LeRunner new mutationFor: targetClass using: { generatedTest } with: self context stdout.
 
 	result printJSONOn: self context stdout
+]
+
+{ #category : 'mutation' }
+LeTestCommand >> minimizedMutationFor: aClassName from: aStFilePath to: outFilePath [
+
+	| generatedTest targetClass result outFile |
+	self loadTestClass: aStFilePath.
+
+	generatedTest := Smalltalk classNamed: 'Minimized' , aClassName , 'Test'. "generatedTest := self cleanTestSuite: generatedTest."
+	targetClass := Smalltalk classNamed: aClassName.
+
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream | 
+		result := LeRunner new mutationFor: targetClass using: { generatedTest } with: stream.
+
+		result printJSONOn: stream ]
 ]
 
 { #category : 'running' }
@@ -348,7 +644,7 @@ LeTestCommand >> minimizedRunFor: aClassName from: aStFilePath [
 	| generatedTest targetClass result |
 	self loadTestClass: aStFilePath.
 	generatedTest := Smalltalk classNamed: 'Minimized' , aClassName , 'Test'.
-	generatedTest := self cleanTestSuite: generatedTest.
+	"generatedTest := self cleanTestSuite: generatedTest."
 	targetClass := Smalltalk classNamed: aClassName.
 
 	result := generatedTest buildSuite run.
@@ -356,4 +652,22 @@ LeTestCommand >> minimizedRunFor: aClassName from: aStFilePath [
 	self context stdout cr.
 	result errors printOn: self context stdout.
 	self context stdout cr
+]
+
+{ #category : 'running' }
+LeTestCommand >> minimizedRunFor: aClassName from: aStFilePath to: outFilePath [
+
+	|outFile generatedTest targetClass result |
+	self loadTestClass: aStFilePath.
+	generatedTest := Smalltalk classNamed: 'Minimized' , aClassName , 'Test'. "generatedTest := self cleanTestSuite: generatedTest."
+	targetClass := Smalltalk classNamed: aClassName.
+
+	result := generatedTest buildSuite run.
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+	result printOn: stream.
+	stream cr.
+	result errors printOn: stream.
+	stream cr.].
 ]
