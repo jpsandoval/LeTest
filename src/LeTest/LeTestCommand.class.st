@@ -192,6 +192,24 @@ LeTestCommand >> generatePromptForClass: aClassName [
 	builder leResult printJSONOn: self context stdout.
 ]
 
+{ #category : 'prompt' }
+LeTestCommand >> generatePromptForClass: aClassName to: outFilePath [
+
+	| cls manualTest targetClass outFile builder |
+	cls := Smalltalk classNamed: aClassName.
+	manualTest := Smalltalk classNamed: aClassName , 'Test'.
+	targetClass := Smalltalk classNamed: aClassName.
+
+	builder := LePromptBuilderV2 new.
+	builder buildFor: cls.
+
+	outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+			
+	builder leResult printJSONOn: stream]
+]
+
 { #category : 'checking' }
 LeTestCommand >> generatedCheckFor: aClassName from: aStFilePath [
 
@@ -394,17 +412,14 @@ LeTestCommand >> localCoverageFor: aClassName [
 { #category : 'coverage' }
 LeTestCommand >> localCoverageFor: aClassName to: outFilePath [
 
-	| generatedTest targetClass result outFile |
+	| generatedTest targetClass result |
 	generatedTest := Smalltalk classNamed: aClassName , 'Test'.
 	targetClass := Smalltalk classNamed: aClassName.
 
-	result := LeRunner new coverageFor: targetClass using: { generatedTest }.
-	
-	outFile := outFilePath asFileReference.
+	result := LeRunner new coverageFor: targetClass using: {generatedTest}.
 
-	outFile writeStreamDo: [ :stream |
-		result printJSONOn: stream
-		].
+	result printJSONOn: self context stdout.
+	
 ]
 
 { #category : 'mutation' }
