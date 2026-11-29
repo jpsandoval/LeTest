@@ -12,9 +12,7 @@ LeRunner >> coverageFor: targetClass using: aTestCaseClasses [
 	| result collector coverage |
 	collector := CoverageCollector new.
 	collector methods: targetClass methods , targetClass class methods.
-	coverage := collector runOn: [ 
-		aTestCaseClasses do:[ :each|
-		each buildSuite run] ].
+	coverage := collector runOn: [ aTestCaseClasses do: [ :each | each buildSuiteFromLocalSelectors run ] ].
 	result := LeCoverageResult new.
 	result coverage: coverage percentage.
 	result methods: (coverage methods collect: [ :m | m methodClass name , '>>' , m selector ]).
@@ -28,7 +26,7 @@ LeRunner >> coverageFor: targetClass using: aTestCaseClasses [
 LeRunner >> mutationFor: targetClass using: aTestCaseClasses [
 
 	| analysis mutationResult result |
-	analysis := MTAnalysis new.
+	analysis := LeAnalysis new.
 	analysis classesToMutate: { targetClass }.
 	analysis testClasses: aTestCaseClasses.
 
@@ -47,12 +45,9 @@ LeRunner >> mutationFor: targetClass using: aTestCaseClasses [
 LeRunner >> mutationFor: targetClass using: aTestCaseClasses with: aStream [
 
 	| analysis mutationResult result |
-	analysis := MTAnalysis new.
+	analysis := LeAnalysis new.
 	analysis classesToMutate: { targetClass }.
-	analysis testClasses: aTestCaseClasses.
-	
-	"analysis budget: (MTFixedNumberOfMutantsBudget for: 100). "
-	"analysis logger: (LeLogger new
+	analysis testClasses: aTestCaseClasses. "analysis budget: (MTFixedNumberOfMutantsBudget for: 100). " "analysis logger: (LeLogger new
 			 stream: aStream;
 			 yourself)."
 	analysis operators.
