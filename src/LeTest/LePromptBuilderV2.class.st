@@ -27,9 +27,12 @@ LePromptBuilderV2 >> testClass: testClass [
 { #category : 'actions' }
 LePromptBuilderV2 >> testSampleTemplate [
 
-	| fileouter|
-	^ String streamContents: [ :stream |
-		fileouter := Fileouter new.
+	| fileouter sample|
+	sample := String streamContents: [ :stream |
+		fileouter := FileouterV2 new.
 		fileouter addFullClass: aTestClass.
-		fileouter fileoutOnStream: stream. ]
+		fileouter fileoutOnStream: stream. ].
+	
+	sample := sample copyReplaceAll: (aTestClass name) with: 'LLMGenerated', (aTestClass name). 
+	^ sample.
 ]

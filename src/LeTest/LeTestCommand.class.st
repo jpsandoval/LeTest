@@ -122,7 +122,7 @@ LeTestCommand >> execute [
 	| args |
 	self prepareImageAndExit.
 	args := self context arguments. "prompt"
-	args second = 'gp' ifTrue: [ self generatePromptForClass: args third ]. "clean"
+	args second = 'gp' ifTrue: [ self generatePromptForClass: args third to: args fourth]. "clean"
 	args second = 'cg' ifTrue: [ self generatedCleanFor: args third from: args fourth to: args fifth ]. "minimize"
 	args second = 'mg' ifTrue: [ self minimizeGeneratedTestSuite: args third from: args fourth to: args fifth ].
 	args second = 'ml' ifTrue: [ self minimizeLocalTestSuite: args third ]. "check"
@@ -195,19 +195,24 @@ LeTestCommand >> generatePromptForClass: aClassName [
 { #category : 'prompt' }
 LeTestCommand >> generatePromptForClass: aClassName to: outFilePath [
 
-	| cls manualTest targetClass outFile builder |
+	| cls manualTest targetClass outFile builder txtFile|
 	cls := Smalltalk classNamed: aClassName.
 	manualTest := Smalltalk classNamed: aClassName , 'Test'.
 	targetClass := Smalltalk classNamed: aClassName.
 
 	builder := LePromptBuilderV2 new.
+	builder testClass: manualTest.
 	builder buildFor: cls.
 
 	outFile := outFilePath asFileReference.
+	txtFile := (outFilePath replaceSuffix: '.json' with: '.txt') asFileReference.
 
-	outFile writeStreamDo: [ :stream |
-			
-	builder leResult printJSONOn: stream]
+	outFile writeStreamDo: [ :stream | builder leResult printJSONOn: stream ].
+	txtFile writeStreamDo: [ :stream | stream nextPutAll: builder leResult prompt ].
+
+
+
+
 ]
 
 { #category : 'checking' }
@@ -252,9 +257,10 @@ LeTestCommand >> generatedCheckFor: aClassName from: aStFilePath to: outFilePath
 		on: Error
 		do: [ :e |
 				stream
-					nextPutAll: 'Compiled Error: ';
-					nextPutAll: e printString;
-					cr.
+					nextPutAll: 'Error Message: ';
+					nextPutAll: e printString; cr;
+					nextPutAll: 'Error Trace: '; cr;
+					nextPutAll: e stackTraceString; cr. 
 				e resume ].
 	aTestClass := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'.
 
@@ -412,14 +418,16 @@ LeTestCommand >> localCoverageFor: aClassName [
 { #category : 'coverage' }
 LeTestCommand >> localCoverageFor: aClassName to: outFilePath [
 
-	| generatedTest targetClass result |
+	| generatedTest targetClass result outFile|
 	generatedTest := Smalltalk classNamed: aClassName , 'Test'.
 	targetClass := Smalltalk classNamed: aClassName.
 
 	result := LeRunner new coverageFor: targetClass using: {generatedTest}.
 
-	result printJSONOn: self context stdout.
-	
+   outFile := outFilePath asFileReference.
+
+	outFile writeStreamDo: [ :stream |
+	result printJSONOn: stream].	
 ]
 
 { #category : 'mutation' }
