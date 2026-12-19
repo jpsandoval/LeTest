@@ -7,6 +7,22 @@ Class {
 }
 
 { #category : 'metrics' }
+LeDuplicateDetector >> demo [
+
+	| analyzer |
+
+analyzer := LeDuplicateDetector new.
+
+{
+    #duplicationRate ->
+        (analyzer analize: SimilarityExampleTest).
+
+    #nearestNeighborSimilarity ->
+        (analyzer nearestNeighborSimilarityFor: SimilarityExampleTest)
+} asDictionary inspect.
+]
+
+{ #category : 'metrics' }
 LeDuplicateDetector >> duplicationRate: aTestClass [
 
 	| methods entities config |
