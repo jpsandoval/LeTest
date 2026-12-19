@@ -82,12 +82,18 @@ LeTestCommand >> check: aTestCase on: stream [
 
 { #category : 'execution' }
 LeTestCommand >> cleanTestSuite: aTestClass [
-        | result passed |
-        result := aTestClass buildSuiteFromLocalSelectors run.
-        passed := (result passed collect: [ :test | test selector ]) asSet.
-        aTestClass testSelectors do: [ :sel |
-                (passed includes: sel) ifFalse: [ aTestClass removeSelector: sel ] ].
-        ^ aTestClass
+
+	|fails |
+	fails := OrderedCollection new.
+	aTestClass buildSuiteFromLocalSelectors tests
+		do: [ :test |
+				[ test runCaseManaged ]
+					on: TestFailure , Error
+					do: [ :e |
+							fails add: test selector.
+							e return ] ].
+	fails do: [ :sel | aTestClass removeSelector: sel ].
+	^ aTestClass
 ]
 
 { #category : 'execution' }
@@ -199,17 +205,24 @@ LeTestCommand >> generatedCheckFor: aClassName from: aStFilePath to: outFilePath
 
 { #category : 'cleaning' }
 LeTestCommand >> generatedCleanFor: aClassName from: aStFilePath to: outFilePath [
-	| generatedTest fileouter outFile |
-	self loadTestClass: aStFilePath.
-	generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'.
-	generatedTest := self cleanTestSuite: generatedTest.
-	
-	outFile := outFilePath asFileReference.
-	
-	outFile writeStreamDo: [ :stream |
-		fileouter := Fileouter new.
-		fileouter addFullClass: generatedTest.
-		fileouter fileoutOnStream: stream.].
+
+        | before newClasses generatedTest fileouter outFile |
+        before := Smalltalk globals allClasses asIdentitySet.
+        self loadTestClass: aStFilePath.
+        "clases creadas por el fileIn (test + mocks), antes de correr los tests"
+        newClasses := Smalltalk globals allClasses reject: [ :c | before includes: c ].
+
+        generatedTest := Smalltalk classNamed: 'LLMGenerated' , aClassName , 'Test'.
+        generatedTest := self cleanTestSuite: generatedTest.
+        "superclases primero, por si un mock hereda de otro mock"
+        newClasses := newClasses asSortedCollection: [ :a :b |
+                a allSuperclasses size <= b allSuperclasses size ].
+
+        outFile := outFilePath asFileReference.
+        outFile writeStreamDo: [ :stream |
+                fileouter := Fileouter new.
+                newClasses do: [ :c | fileouter addFullClass: c ].
+                fileouter fileoutOnStream: stream ]
 ]
 
 { #category : 'coverage' }
